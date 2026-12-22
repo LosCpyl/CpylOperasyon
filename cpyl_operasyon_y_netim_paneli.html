@@ -1,0 +1,1847 @@
+<!DOCTYPE html>
+<html lang="tr" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LosCpyl | Cpyl Operasyon</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Supabase JS v2 -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        obsidian: '#04060E',
+                        navy: '#080D1C',
+                        neonRed: '#ff1e42',
+                        neonRedSoft: '#ef4444',
+                        neonBlue: '#0088ff',
+                        neonBlueSoft: '#3b82f6',
+                    }
+                }
+            }
+        };
+    </script>
+
+    <style>
+        /* Temel Zemin */
+        body {
+            background: radial-gradient(circle at 50% 0%, #0b132b 0%, #050812 55%, #03040a 100%);
+            color: #F8FAFC;
+            font-family: 'Inter', sans-serif;
+            overflow-x: hidden;
+        }
+
+        /* Hareketli Arka Plan Neon Küreleri */
+        .orb {
+            position: fixed;
+            border-radius: 50%;
+            filter: blur(85px);
+            pointer-events: none;
+            z-index: 0;
+            will-change: transform, opacity;
+        }
+
+        .orb-red-1 {
+            width: 460px;
+            height: 460px;
+            background: radial-gradient(circle, rgba(255, 30, 66, 0.32) 0%, rgba(239, 68, 68, 0.08) 55%, transparent 75%);
+            top: -120px;
+            right: -80px;
+            animation: driftRed 14s ease-in-out infinite alternate;
+        }
+
+        .orb-blue-1 {
+            width: 500px;
+            height: 500px;
+            background: radial-gradient(circle, rgba(0, 136, 255, 0.32) 0%, rgba(59, 130, 246, 0.08) 55%, transparent 75%);
+            bottom: -140px;
+            left: -100px;
+            animation: driftBlue 16s ease-in-out infinite alternate;
+        }
+
+        .orb-center-mix {
+            width: 340px;
+            height: 340px;
+            background: radial-gradient(circle, rgba(255, 30, 66, 0.18) 0%, rgba(0, 136, 255, 0.18) 50%, transparent 75%);
+            top: 40%;
+            left: 42%;
+            animation: pulseCenter 10s ease-in-out infinite alternate;
+        }
+
+        @keyframes driftRed {
+            0% { transform: translate(0, 0) scale(1); opacity: 0.75; }
+            50% { transform: translate(-70px, 60px) scale(1.12); opacity: 0.95; }
+            100% { transform: translate(30px, 110px) scale(0.95); opacity: 0.7; }
+        }
+
+        @keyframes driftBlue {
+            0% { transform: translate(0, 0) scale(1); opacity: 0.75; }
+            50% { transform: translate(80px, -50px) scale(1.15); opacity: 0.95; }
+            100% { transform: translate(-25px, -90px) scale(0.96); opacity: 0.7; }
+        }
+
+        @keyframes pulseCenter {
+            0% { transform: translate(-50%, -50%) scale(0.9); opacity: 0.45; }
+            100% { transform: translate(-45%, -55%) scale(1.25); opacity: 0.85; }
+        }
+
+        /* Dönen Neon Kenarlıklı Giriş Kartı */
+        @property --angle {
+            syntax: '<angle>';
+            initial-value: 0deg;
+            inherits: false;
+        }
+
+        .animated-border-card {
+            position: relative;
+            border-radius: 1.65rem;
+            padding: 2px;
+            background: conic-gradient(
+                from var(--angle),
+                #ff1e42,
+                #0088ff,
+                rgba(0, 136, 255, 0.15),
+                #ff1e42,
+                rgba(255, 30, 66, 0.15),
+                #0088ff,
+                #ff1e42
+            );
+            animation: spinBorder 5.5s linear infinite;
+            box-shadow:
+                0 0 35px rgba(255, 30, 66, 0.22),
+                0 0 45px rgba(0, 136, 255, 0.22),
+                0 25px 60px rgba(0, 0, 0, 0.75);
+        }
+
+        .animated-border-card::before {
+            content: '';
+            position: absolute;
+            inset: -4px;
+            border-radius: 1.8rem;
+            background: conic-gradient(
+                from var(--angle),
+                rgba(255, 30, 66, 0.45),
+                rgba(0, 136, 255, 0.45),
+                transparent 40%,
+                rgba(255, 30, 66, 0.45),
+                transparent 80%,
+                rgba(0, 136, 255, 0.45)
+            );
+            filter: blur(18px);
+            z-index: -1;
+            opacity: 0.7;
+            animation: spinBorder 5.5s linear infinite;
+        }
+
+        @keyframes spinBorder {
+            to { --angle: 360deg; }
+        }
+
+        .glass-inner {
+            background: linear-gradient(160deg, rgba(8, 13, 28, 0.94) 0%, rgba(4, 6, 14, 0.96) 100%);
+            backdrop-filter: blur(22px);
+            -webkit-backdrop-filter: blur(22px);
+            border-radius: 1.55rem;
+        }
+
+        /* Panel Cam Kartları */
+        .glass-panel {
+            background: linear-gradient(145deg, rgba(8, 13, 28, 0.82) 0%, rgba(4, 6, 14, 0.88) 100%);
+            backdrop-filter: blur(18px);
+            -webkit-backdrop-filter: blur(18px);
+            border: 1px solid rgba(59, 130, 246, 0.22);
+            box-shadow: 0 20px 50px -15px rgba(0, 0, 0, 0.75);
+            transition: border-color 0.3s ease, box-shadow 0.3s ease;
+        }
+        .glass-panel:hover {
+            border-color: rgba(255, 30, 66, 0.35);
+            box-shadow: 0 0 30px rgba(0, 136, 255, 0.1), 0 0 25px rgba(255, 30, 66, 0.08);
+        }
+
+        .glass-sidebar {
+            background: rgba(4, 6, 14, 0.92);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border-right: 1px solid rgba(255, 255, 255, 0.08);
+            box-shadow: 4px 0 30px rgba(0, 136, 255, 0.06);
+        }
+
+        /* Açık Tema Desteği */
+        html.light-theme body {
+            background: radial-gradient(circle at 50% 0%, #e6eefc 0%, #f4f7fc 60%, #e9eff8 100%);
+            color: #0f172a;
+        }
+        html.light-theme .glass-inner,
+        html.light-theme .glass-panel {
+            background: linear-gradient(155deg, rgba(255, 255, 255, 0.94) 0%, rgba(241, 246, 255, 0.92) 100%);
+            color: #0f172a;
+            border-color: rgba(0, 136, 255, 0.25);
+        }
+        html.light-theme .glass-sidebar {
+            background: rgba(255, 255, 255, 0.95);
+            border-right-color: rgba(15, 23, 42, 0.12);
+        }
+        html.light-theme .input-dark {
+            background: rgba(255, 255, 255, 0.92);
+            color: #0f172a;
+            border-color: rgba(15, 23, 42, 0.18);
+        }
+        html.light-theme .text-white {
+            color: #0f172a !important;
+        }
+        html.light-theme .text-slate-300,
+        html.light-theme .text-slate-400 {
+            color: #475569 !important;
+        }
+
+        /* Buton Shimmer Efekti */
+        .btn-neon-dual {
+            position: relative;
+            overflow: hidden;
+            background: linear-gradient(90deg, #ff1e42 0%, #ef4444 45%, #0088ff 100%);
+            box-shadow: 0 0 22px rgba(255, 30, 66, 0.4), 0 0 18px rgba(0, 136, 255, 0.25);
+            transition: transform 0.22s ease, box-shadow 0.25s ease;
+        }
+        .btn-neon-dual::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -120%;
+            width: 75%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.38), transparent);
+            transform: skewX(-22deg);
+            transition: left 0.65s ease;
+        }
+        .btn-neon-dual:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 0 30px rgba(255, 30, 66, 0.6), 0 0 28px rgba(0, 136, 255, 0.5);
+        }
+        .btn-neon-dual:hover::after {
+            left: 145%;
+        }
+
+        /* Input Odaklanma */
+        .input-dark {
+            background: rgba(4, 6, 14, 0.85);
+            border: 1px solid rgba(59, 130, 246, 0.22);
+            transition: all 0.25s ease;
+        }
+        .input-dark:hover {
+            border-color: rgba(255, 30, 66, 0.4);
+        }
+        .input-dark:focus {
+            outline: none;
+            border-color: #0088ff;
+            box-shadow: 0 0 0 3px rgba(0, 136, 255, 0.2), 0 0 18px rgba(255, 30, 66, 0.22);
+        }
+
+        /* Aktif Menü Öğesi */
+        .nav-item-active {
+            background: linear-gradient(90deg, rgba(255, 30, 66, 0.22) 0%, rgba(0, 136, 255, 0.14) 100%);
+            border-left: 3px solid #ff1e42;
+            border-right: 1px solid rgba(0, 136, 255, 0.25);
+            color: #FFFFFF;
+            box-shadow: inset 0 0 20px rgba(255, 30, 66, 0.08);
+        }
+        .nav-item-active i {
+            color: #ff1e42;
+            filter: drop-shadow(0 0 6px rgba(255, 30, 66, 0.7));
+        }
+
+        /* Animasyonlar */
+        .fade-slide-up {
+            animation: fadeSlideUp 0.7s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+        @keyframes fadeSlideUp {
+            from { opacity: 0; transform: translateY(24px) scale(0.98); }
+            to { opacity: 1; transform: translateY(0) scale(1); }
+        }
+
+        .form-enter {
+            animation: formFadeSlide 0.38s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+        @keyframes formFadeSlide {
+            from { opacity: 0; transform: translateX(14px); }
+            to { opacity: 1; transform: translateX(0); }
+        }
+
+        .form-enter-left {
+            animation: formFadeSlideLeft 0.38s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+        @keyframes formFadeSlideLeft {
+            from { opacity: 0; transform: translateX(-14px); }
+            to { opacity: 1; transform: translateX(0); }
+        }
+
+        .tab-content-fade {
+            animation: tabFade 0.35s ease forwards;
+        }
+        @keyframes tabFade {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .bonus-shimmer {
+            background-image: linear-gradient(
+                90deg,
+                #ff1e42 0%,
+                #0088ff 45%,
+                #38bdf8 70%,
+                #ff1e42 100%
+            );
+            background-size: 200% 100%;
+            animation: bonusFlow 2.6s linear infinite;
+            box-shadow: 0 0 22px rgba(255, 30, 66, 0.55), 0 0 28px rgba(0, 136, 255, 0.5);
+        }
+
+        @keyframes bonusFlow {
+            0% { background-position: 0% 50%; }
+            100% { background-position: 200% 50%; }
+        }
+
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: #04060E; }
+        ::-webkit-scrollbar-thumb {
+            background: linear-gradient(180deg, #ff1e42, #0088ff);
+            border-radius: 9999px;
+        }
+    </style>
+</head>
+<body class="min-h-screen antialiased relative selection:bg-neonRed selection:text-white">
+
+    <!-- Arka Plan HTML5 Canvas Parçacık / Ağ Animasyonu -->
+    <canvas id="particleCanvas" class="fixed inset-0 w-full h-full pointer-events-none z-0"></canvas>
+
+    <!-- Yavaşça Süzülen Kırmızı ve Mavi Neon Işık Küreleri -->
+    <div class="orb orb-red-1"></div>
+    <div class="orb orb-blue-1"></div>
+    <div class="orb orb-center-mix"></div>
+
+    <!-- ========================================== -->
+    <!-- 1. AÇILIŞ / GİRİŞ & KAYIT EKRANI (AUTH)    -->
+    <!-- ========================================== -->
+    <div id="authView" class="relative z-10 min-h-screen flex flex-col justify-between p-6 sm:p-10">
+        <header class="flex items-center justify-between w-full fade-slide-up">
+            <a href="#" onclick="return false;" class="flex items-center gap-3 group">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-neonRed via-neonRedSoft to-neonBlue p-[2px] shadow-[0_0_20px_rgba(255,30,66,0.45)] group-hover:shadow-[0_0_28px_rgba(0,136,255,0.65)] transition-all duration-300">
+                    <div class="w-full h-full bg-obsidian rounded-[10px] flex items-center justify-center">
+                        <span class="font-black text-sm tracking-tighter text-transparent bg-clip-text bg-gradient-to-r from-neonRed to-neonBlue">LC</span>
+                    </div>
+                </div>
+                <span class="text-xl sm:text-2xl font-extrabold tracking-tight text-white">
+                    Los<span class="text-transparent bg-clip-text bg-gradient-to-r from-neonRed via-neonRedSoft to-neonBlue">Cpyl</span>
+                </span>
+            </a>
+            <div class="hidden sm:flex items-center gap-2 text-xs text-slate-200 bg-obsidian/70 border border-neonBlue/30 px-3.5 py-1.5 rounded-full shadow-[0_0_15px_rgba(0,136,255,0.18)]">
+                <span class="w-2 h-2 rounded-full bg-neonRed animate-pulse shadow-[0_0_8px_#ff1e42]"></span>
+                <span id="backendStatusLabel">Operasyon Sistemi Aktif</span>
+            </div>
+        </header>
+
+        <div id="demoBanner" class="hidden max-w-2xl mx-auto w-full mt-4 px-4 py-2.5 rounded-2xl bg-neonBlue/15 border border-neonBlue/40 text-xs text-slate-100 flex items-center justify-between gap-3">
+            <div class="flex items-center gap-2">
+                <i data-lucide="database" class="w-4 h-4 text-neonBlue shrink-0"></i>
+                <span><strong>Demo / Offline Önizleme:</strong> Supabase anahtarları henüz girilmedi. Kayıtlar yerel/bellek modunda çalışır.</span>
+            </div>
+            <span class="text-[11px] font-bold text-neonRed shrink-0">CPYL2026</span>
+        </div>
+
+        <main class="flex-1 flex items-center justify-center py-8">
+            <div class="w-full max-w-md animated-border-card fade-slide-up" style="animation-delay: 0.1s;">
+                <div class="glass-inner p-7 sm:p-9 relative overflow-hidden">
+                    <div class="absolute -top-20 left-1/2 -translate-x-1/2 w-64 h-24 bg-gradient-to-r from-neonRed/25 to-neonBlue/25 blur-2xl pointer-events-none"></div>
+
+                    <div class="text-center mb-7 relative z-10">
+                        <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/[0.04] border border-neonBlue/25 text-[11px] font-semibold uppercase tracking-widest text-neonBlue mb-3">
+                            <span class="w-1.5 h-1.5 rounded-full bg-neonRed"></span>
+                            LosCpyl Organizasyon
+                        </div>
+                        <h1 class="text-3xl font-black tracking-tight text-white">
+                            <span class="text-neonRed drop-shadow-[0_0_12px_rgba(255,30,66,0.55)]">Cpyl</span>
+                            <span class="text-neonBlue drop-shadow-[0_0_12px_rgba(0,136,255,0.55)]"> Operasyon</span>
+                        </h1>
+                        <p class="text-xs sm:text-sm text-slate-400 mt-1.5">
+                            Sanatçı yönetimi ve ekip koordinasyon paneli
+                        </p>
+                    </div>
+
+                    <!-- Sekme Geçiş Butonları -->
+                    <div class="grid grid-cols-2 p-1 rounded-2xl bg-obsidian/90 border border-white/10 mb-7 relative z-10">
+                        <button id="tabLoginBtn" type="button" onclick="switchAuthTab('login')" class="py-2.5 text-sm font-semibold rounded-xl transition-all duration-300 bg-gradient-to-r from-neonRed/90 to-neonBlue/80 text-white shadow-[0_0_16px_rgba(255,30,66,0.35)] cursor-pointer">
+                            Giriş Yap
+                        </button>
+                        <button id="tabRegisterBtn" type="button" onclick="switchAuthTab('register')" class="py-2.5 text-sm font-semibold rounded-xl transition-all duration-300 text-slate-400 hover:text-white cursor-pointer">
+                            Kayıt Ol
+                        </button>
+                    </div>
+
+                    <!-- Bildirim / Hata Mesaj Alanı -->
+                    <div id="authMessage" class="hidden mb-5 px-4 py-3 rounded-xl text-xs font-medium border flex items-center gap-2.5 relative z-10"></div>
+
+                    <!-- GİRİŞ YAP FORMU -->
+                    <form id="loginForm" onsubmit="handleLogin(event)" class="space-y-4 relative z-10">
+                        <div>
+                        <label class="block text-xs font-medium text-slate-300 mb-1.5 ml-1">Kullanıcı Adı</label>
+                        <div class="relative group">
+                            <i data-lucide="user" class="w-4 h-4 text-neonBlue/80 absolute left-3.5 top-1/2 -translate-y-1/2 group-focus-within:text-neonRed transition-colors"></i>
+                            <input id="loginUsername" type="text" required placeholder="kullaniciadi veya e-posta"
+                                class="w-full input-dark rounded-xl pl-10 pr-4 py-3 text-sm text-white placeholder-slate-500">
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-300 mb-1.5 ml-1">Instagram Adresi</label>
+                        <div class="relative group">
+                            <i data-lucide="instagram" class="w-4 h-4 text-neonRed/80 absolute left-3.5 top-1/2 -translate-y-1/2 group-focus-within:text-neonBlue transition-colors"></i>
+                            <input id="artistInstagram" type="text" required placeholder="@sanatci_insta veya instagram.com/..."
+                                class="w-full input-dark rounded-xl pl-10 pr-4 py-3 text-sm text-white placeholder-slate-500">
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-300 mb-1.5 ml-1">Telefon Numarası <span class="text-neonRed">*</span></label>
+                        <div class="relative group">
+                            <i data-lucide="phone" class="w-4 h-4 text-neonBlue/80 absolute left-3.5 top-1/2 -translate-y-1/2 group-focus-within:text-neonRed transition-colors"></i>
+                            <input id="artistPhone" type="tel" inputmode="numeric" required placeholder="05XX XXX XX XX"
+                                oninput="handlePhoneInput(this)" onkeydown="handlePhoneKeydown(event, this)" onpaste="handlePhonePaste(event, this)"
+                                class="w-full input-dark rounded-xl pl-10 pr-4 py-3 text-sm text-white placeholder-slate-500">
+                        </div>
+                    </div>
+
+                    <div id="modalFeedback" class="hidden px-3.5 py-2.5 rounded-xl text-xs font-medium border"></div>
+
+                    <div class="flex items-center gap-3 pt-2">
+                        <button type="button" onclick="closeArtistModal()" class="flex-1 py-3 rounded-xl text-sm font-semibold text-slate-300 bg-white/5 hover:bg-white/10 border border-white/10 transition cursor-pointer">
+                            İptal
+                        </button>
+                        <button type="submit" class="flex-1 btn-neon-dual text-white font-bold py-3 rounded-xl text-sm flex items-center justify-center gap-2 cursor-pointer">
+                            <i data-lucide="check" class="w-4 h-4"></i>
+                            <span>Kaydet</span>
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- PORTFOLYÖM DÜZENLEME MODALI                -->
+    <!-- ========================================== -->
+    <div id="editNotebookModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-md">
+        <div class="w-full max-w-md animated-border-card">
+            <div class="glass-inner p-6 sm:p-7 relative overflow-hidden">
+                <div class="flex items-start justify-between gap-4 mb-5">
+                    <div>
+                        <span class="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-neonBlue mb-1">
+                            <i data-lucide="pencil" class="w-3.5 h-3.5 text-neonRed"></i>
+                            Not Defteri Kaydı
+                        </span>
+                        <h3 class="text-xl font-black text-white">Kaydı Düzenle</h3>
+                    </div>
+                    <button type="button" onclick="closeEditNotebookModal()" class="p-2 rounded-xl bg-white/5 border border-white/10 text-slate-400 hover:text-neonRed hover:border-neonRed/40 transition cursor-pointer">
+                        <i data-lucide="x" class="w-4 h-4"></i>
+                    </button>
+                </div>
+
+                <form onsubmit="handleUpdateNotebookArtist(event)" class="space-y-4">
+                    <input type="hidden" id="editNbId">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-300 mb-1.5 ml-1">Mahlas <span class="text-neonRed">*</span></label>
+                        <input id="editNbStageName" type="text" required class="w-full input-dark rounded-xl px-4 py-3 text-sm text-white">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-300 mb-1.5 ml-1">Instagram Adresi <span class="text-neonRed">*</span></label>
+                        <input id="editNbInstagram" type="text" required class="w-full input-dark rounded-xl px-4 py-3 text-sm text-white">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-300 mb-1.5 ml-1">Telefon Numarası <span class="text-slate-500">(opsiyonel)</span></label>
+                        <input id="editNbPhone" type="tel" placeholder="05xx xxx xx xx" class="w-full input-dark rounded-xl px-4 py-3 text-sm text-white">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-300 mb-1.5 ml-1">Notlar <span class="text-slate-500">(opsiyonel)</span></label>
+                        <input id="editNbNote" type="text" placeholder="Not ekle..." class="w-full input-dark rounded-xl px-4 py-3 text-sm text-white">
+                    </div>
+                    <div class="flex items-center gap-3 pt-2">
+                        <button type="button" onclick="closeEditNotebookModal()" class="flex-1 py-3 rounded-xl text-sm font-semibold text-slate-300 bg-white/5 hover:bg-white/10 border border-white/10 transition cursor-pointer">
+                            İptal
+                        </button>
+                        <button type="submit" class="flex-1 btn-neon-dual text-white font-bold py-3 rounded-xl text-sm cursor-pointer">
+                            Güncelle
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ==========================================
+        // 3. SABİTLER, SUPABASE & DURUM YÖNETİMİ
+        // ==========================================
+        const SUPABASE_CONFIG = {
+            url: 'YOUR_SUPABASE_URL',
+            anonKey: 'YOUR_SUPABASE_ANON_KEY'
+        };
+
+        const VALID_REF_CODE = "CPYL2026";
+        const STORAGE_KEY = "cpyl_operasyon_users_v4";
+        const STATE_KEY = "cpyl_operasyon_state_v4";
+        const BASE_SALARY = 40000;
+        const QUOTA_PER_CONCERT = 10;
+        const BONUS_PER_ARTIST = 1500;
+
+        let supabaseClient = null;
+        let isSupabaseConfigured = false;
+        let editingNotebookId = null;
+
+        function initSupabase() {
+            try {
+                const validUrl = typeof SUPABASE_CONFIG.url === 'string' && SUPABASE_CONFIG.url.startsWith('https://') && !SUPABASE_CONFIG.url.includes('YOUR_SUPABASE_URL');
+                const validKey = typeof SUPABASE_CONFIG.anonKey === 'string' && SUPABASE_CONFIG.anonKey.length > 20 && !SUPABASE_CONFIG.anonKey.includes('YOUR_SUPABASE_ANON_KEY');
+                if (validUrl && validKey && window.supabase && typeof window.supabase.createClient === 'function') {
+                    supabaseClient = window.supabase.createClient(SUPABASE_CONFIG.url, SUPABASE_CONFIG.anonKey);
+                    isSupabaseConfigured = true;
+                }
+            } catch (_) {
+                isSupabaseConfigured = false;
+                supabaseClient = null;
+            }
+
+            const banner = document.getElementById('demoBanner');
+            const label = document.getElementById('backendStatusLabel');
+            if (banner) banner.classList.toggle('hidden', isSupabaseConfigured);
+            if (label) label.textContent = isSupabaseConfigured ? "Supabase Bağlı • Canlı" : "Demo / Offline Önizleme";
+        }
+
+        function deriveAuthEmail(usernameOrEmail) {
+            const val = String(usernameOrEmail || '').trim().toLowerCase();
+            if (val.includes('@') && val.includes('.')) return val;
+            const clean = val.replace(/[^a-z0-9._-]/g, '') || 'ekip';
+            return `${clean}@operasyon.loscpyl.local`;
+        }
+
+        function formatPhone05(raw) {
+            let digits = String(raw || '').replace(/\D/g, '');
+            if (digits.startsWith('90') && digits.length > 10) {
+                digits = '0' + digits.slice(2);
+            }
+            if (digits.length > 0 && digits[0] !== '0') {
+                digits = '0' + digits;
+            }
+            if (digits.length >= 2 && digits.slice(0, 2) !== '05') {
+                digits = '05' + digits.slice(2);
+            }
+            digits = digits.slice(0, 11);
+
+            const parts = [];
+            if (digits.length > 0) parts.push(digits.slice(0, 4));
+            if (digits.length > 4) parts.push(digits.slice(4, 7));
+            if (digits.length > 7) parts.push(digits.slice(7, 9));
+            if (digits.length > 9) parts.push(digits.slice(9, 11));
+            return parts.join(' ');
+        }
+
+        function isValidPhone05(phone) {
+            return /^05\d{2} \d{3} \d{2} \d{2}$/.test(String(phone || '').trim());
+        }
+
+        function handlePhoneInput(input) {
+            if (!input) return;
+            input.value = formatPhone05(input.value);
+        }
+
+        function handlePhoneKeydown(e, input) {
+            const allowedNav = ['Backspace', 'Delete', 'Tab', 'ArrowLeft', 'ArrowRight', 'Home', 'End'];
+            if (allowedNav.includes(e.key) || e.ctrlKey || e.metaKey) return;
+            const digitsCount = String(input.value || '').replace(/\D/g, '').length;
+            if (digitsCount >= 11 && /\d/.test(e.key)) {
+                e.preventDefault();
+                return;
+            }
+            if (!/\d/.test(e.key)) {
+                e.preventDefault();
+            }
+        }
+
+        function handlePhonePaste(e, input) {
+            e.preventDefault();
+            const text = (e.clipboardData || window.clipboardData)?.getData('text') || '';
+            input.value = formatPhone05(text);
+        }
+
+        function formatJoinDate(isoString) {
+            try {
+                const d = isoString ? new Date(isoString) : new Date();
+                if (Number.isNaN(d.getTime())) return '-';
+                return d.toLocaleDateString('tr-TR', { day: '2-digit', month: 'long', year: 'numeric' });
+            } catch (_) {
+                return '-';
+            }
+        }
+
+        function getCurrentUserKey() {
+            return (currentUser && (currentUser.id || currentUser.username)) || "misafir";
+        }
+            } catch (_) {
+                // Kısıtlı iframe veya gizli modda bellek yedeğine düş
+            }
+            return Object.prototype.hasOwnProperty.call(memoryStorage, key) ? memoryStorage[key] : null;
+        }
+
+        function safeStorageSet(key, value) {
+            memoryStorage[key] = String(value);
+            try {
+                if (window.localStorage) {
+                    window.localStorage.setItem(key, String(value));
+                }
+            } catch (_) {
+                // Bellek yedeği zaten güncellendi
+            }
+        }
+
+        // ==========================================
+        // 2. HTML5 CANVAS KIRMIZI-MAVİ PARÇACIK AĞI
+        // ==========================================
+        (function initParticles() {
+            try {
+                const canvas = document.getElementById('particleCanvas');
+                if (!canvas || typeof canvas.getContext !== 'function') return;
+                const ctx = canvas.getContext('2d');
+                if (!ctx) return;
+
+                let width = 0;
+                let height = 0;
+                let particles = [];
+                const mouse = { x: null, y: null, radius: 130 };
+
+                function resize() {
+                    width = canvas.width = Math.max(1, window.innerWidth || 1024);
+                    height = canvas.height = Math.max(1, window.innerHeight || 768);
+                }
+
+                class Particle {
+                    constructor() {
+                        this.x = Math.random() * width;
+                        this.y = Math.random() * height;
+                        this.vx = (Math.random() - 0.5) * 0.65;
+                        this.vy = (Math.random() - 0.5) * 0.65;
+                        this.size = Math.random() * 2.2 + 1;
+                        this.isRed = Math.random() > 0.5;
+                        this.color = this.isRed ? 'rgba(255, 30, 66, 0.85)' : 'rgba(0, 136, 255, 0.85)';
+                        this.glow = this.isRed ? '#ff1e42' : '#0088ff';
+                    }
+
+                    update() {
+                        this.x += this.vx;
+                        this.y += this.vy;
+                        if (this.x < 0 || this.x > width) this.vx *= -1;
+                        if (this.y < 0 || this.y > height) this.vy *= -1;
+
+                        if (mouse.x !== null && mouse.y !== null) {
+                            const dx = mouse.x - this.x;
+                            const dy = mouse.y - this.y;
+                            const dist = Math.sqrt(dx * dx + dy * dy);
+                            if (dist < mouse.radius && dist > 0.01) {
+                                const force = (mouse.radius - dist) / mouse.radius;
+                                this.x -= (dx / dist) * force * 1.4;
+                                this.y -= (dy / dist) * force * 1.4;
+                            }
+                        }
+                    }
+
+                    draw() {
+                        ctx.beginPath();
+                        ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+                        ctx.shadowBlur = 10;
+                        ctx.shadowColor = this.glow;
+                        ctx.fillStyle = this.color;
+                        ctx.fill();
+                        ctx.shadowBlur = 0;
+                    }
+                }
+
+                function createParticles() {
+                    particles = [];
+                    const count = Math.min(80, Math.max(20, Math.floor((width * height) / 18000)));
+                    for (let i = 0; i < count; i++) {
+                        particles.push(new Particle());
+                    }
+                }
+
+                function connectParticles() {
+                    const maxDist = 135;
+                    for (let i = 0; i < particles.length; i++) {
+                        for (let j = i + 1; j < particles.length; j++) {
+                            const dx = particles[i].x - particles[j].x;
+                            const dy = particles[i].y - particles[j].y;
+                            const dist = Math.sqrt(dx * dx + dy * dy);
+                            if (dist < maxDist) {
+                                const opacity = (1 - dist / maxDist) * 0.32;
+                                ctx.beginPath();
+                                ctx.strokeStyle = particles[i].isRed
+                                    ? `rgba(255, 30, 66, ${opacity})`
+                                    : `rgba(0, 136, 255, ${opacity})`;
+                                ctx.lineWidth = 0.85;
+                                ctx.moveTo(particles[i].x, particles[i].y);
+                                ctx.lineTo(particles[j].x, particles[j].y);
+                                ctx.stroke();
+                            }
+                        }
+                    }
+                }
+
+                resize();
+                createParticles();
+
+                window.addEventListener('resize', () => {
+                    resize();
+                    createParticles();
+                });
+                window.addEventListener('mousemove', (e) => {
+                    mouse.x = e.clientX;
+                    mouse.y = e.clientY;
+                });
+                window.addEventListener('mouseleave', () => {
+                    mouse.x = null;
+                    mouse.y = null;
+                });
+
+                function animate() {
+                    try {
+                        ctx.clearRect(0, 0, width, height);
+                        particles.forEach(p => {
+                            p.update();
+                            p.draw();
+                        });
+                        connectParticles();
+                    } catch (_) {
+                        // Çizim hatası akışı durdurmasın
+                    }
+                    window.requestAnimationFrame(animate);
+                }
+
+                window.requestAnimationFrame(animate);
+            } catch (_) {
+                // Canvas başlatılamazsa sessiz geç
+            }
+        })();
+
+        // ==========================================
+        // 3. SABİTLER & DURUM YÖNETİMİ
+        // ==========================================
+        const VALID_REF_CODE = "CPYL2026";
+        const STORAGE_KEY = "cpyl_operasyon_users_v4";
+        const STATE_KEY = "cpyl_operasyon_state_v4";
+        const BASE_SALARY = 40000;
+        const QUOTA_PER_CONCERT = 10;
+        const BONUS_PER_ARTIST = 1500;
+        const FALLBACK_JOIN_DATE = "2026-01-05T10:00:00.000Z";
+
+        const DEFAULT_CONCERTS = [
+            {
+                id: "concert-jan-10",
+                dateLabel: "10 Ocak",
+                title: "Kadıköy İkincikat Konseri",
+                venue: "İkincikat / Kadıköy",
+                artists: []
+            }
+        ];
+
+        const tabMeta = {
+            home: { title: "Ana Sayfa" },
+            portfolio: { title: "Portfolyöm" },
+            events: { title: "Yaklaşan Etkinlikler" },
+            settings: { title: "Ayarlar" },
+            account: { title: "Hesabım" }
+        };
+
+        let currentUser = null;
+        let activeDashboardTabKey = "home";
+        let portfolioSearchQuery = "";
+
+        function refreshIcons() {
+            try {
+                if (window.lucide && typeof window.lucide.createIcons === 'function') {
+                    window.lucide.createIcons();
+                }
+            } catch (_) {
+                // İkon kütüphanesi yüklenemezse akışı kesme
+            }
+        }
+
+        function loadUsers() {
+            try {
+                const raw = safeStorageGet(STORAGE_KEY);
+                const parsed = raw ? JSON.parse(raw) : {};
+                return parsed && typeof parsed === 'object' ? parsed : {};
+            } catch (_) {
+                return {};
+            }
+        }
+
+        function saveUsers(users) {
+            safeStorageSet(STORAGE_KEY, JSON.stringify(users || {}));
+        }
+
+        function loadAppState() {
+            const fallback = {
+                concerts: JSON.parse(JSON.stringify(DEFAULT_CONCERTS)),
+                notebook: [],
+                settings: {
+                    notificationsEnabled: true,
+                    theme: "dark"
+                }
+            };
+            try {
+                const raw = safeStorageGet(STATE_KEY);
+                if (!raw) return fallback;
+                const parsed = JSON.parse(raw);
+
+                const concertSource = Array.isArray(parsed.concerts) && parsed.concerts.length > 0
+                    ? parsed.concerts[0]
+                    : DEFAULT_CONCERTS[0];
+
+                const concerts = [
+                    {
+                        id: "concert-jan-10",
+                        dateLabel: "10 Ocak",
+                        title: "Kadıköy İkincikat Konseri",
+                        venue: concertSource.venue || "İkincikat / Kadıköy",
+                        artists: Array.isArray(concertSource.artists) ? concertSource.artists : []
+                    }
+                ];
+
+                const notebook = Array.isArray(parsed.notebook) ? parsed.notebook.slice() : [];
+                concerts[0].artists.forEach(a => {
+                    if (a && !notebook.some(n => n.id === a.id)) {
+                        notebook.push({
+                            id: a.id,
+                            stageName: a.stageName,
+                            instagram: a.instagram,
+                            phone: a.phone || "",
+                            addedBy: a.addedBy,
+                            note: a.note || "10 Ocak — Kadıköy İkincikat Konseri kaydı",
+                            createdAt: a.createdAt || new Date().toISOString()
+                        });
+                    }
+                });
+
+                const settings = {
+                    notificationsEnabled: parsed.settings ? Boolean(parsed.settings.notificationsEnabled) : true,
+                    theme: parsed.settings && parsed.settings.theme === "light" ? "light" : "dark"
+                };
+
+                return { concerts, notebook, settings };
+            } catch (_) {
+                return fallback;
+            }
+        }
+
+        function saveAppState(state) {
+            safeStorageSet(STATE_KEY, JSON.stringify(state));
+        }
+
+        function applyTheme(theme) {
+            const root = document.documentElement;
+            if (theme === "light") {
+                root.classList.remove("dark");
+                root.classList.add("light-theme");
+            } else {
+                root.classList.remove("light-theme");
+                root.classList.add("dark");
+            }
+        }
+
+        function formatJoinDate(isoString) {
+            try {
+                const date = new Date(isoString || FALLBACK_JOIN_DATE);
+                if (Number.isNaN(date.getTime())) return "05.01.2026";
+                return date.toLocaleDateString("tr-TR", {
+                    day: "2-digit",
+                    month: "long",
+                    year: "numeric"
+                });
+            } catch (_) {
+                return "05.01.2026";
+            }
+        }
+
+        function getCurrentUserKey() {
+            return currentUser && currentUser.username ? currentUser.username : "misafir";
+        }
+
+        function getConcertArtistsForUser(concert) {
+            const userKey = getCurrentUserKey();
+            return (concert.artists || []).filter(a => a.addedBy === userKey);
+        }
+
+        function getNotebookArtistsForUser(state) {
+            const userKey = getCurrentUserKey();
+            return (state.notebook || []).filter(a => a.addedBy === userKey);
+        }
+
+        function calculateCompensation(state) {
+            const concerts = state.concerts || DEFAULT_CONCERTS;
+            const concertCount = concerts.length;
+            const mandatoryTotalQuota = concertCount * QUOTA_PER_CONCERT;
+
+            const concert = concerts[0];
+            const count = getConcertArtistsForUser(concert).length;
+            const missingArtists = Math.max(0, QUOTA_PER_CONCERT - count);
+            const quotaMet = count >= QUOTA_PER_CONCERT;
+            const bonusCount = Math.max(0, count - mandatoryTotalQuota);
+            const bonusTL = bonusCount * BONUS_PER_ARTIST;
+            const totalEstimated = BASE_SALARY + bonusTL;
+
+            return {
+                concertCount,
+                mandatoryTotalQuota,
+                totalArtists: count,
+                missingArtists,
+                quotaMet,
+                bonusCount,
+                bonusTL,
+                totalEstimated
+            };
+        }
+
+        function formatTL(amount) {
+            return Number(amount || 0).toLocaleString("tr-TR") + " TL";
+        }
+
+        function escapeHtml(str) {
+            return String(str || "")
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;");
+        }
+
+        function formatTurkishPhone(raw) {
+            let digits = String(raw || "").replace(/\D/g, "");
+            if (digits.startsWith("90") && digits.length > 10) {
+                digits = "0" + digits.slice(2);
+            }
+            if (digits.length > 0 && digits[0] !== "0") {
+                digits = "0" + digits;
+            }
+            digits = digits.slice(0, 11);
+
+            const p1 = digits.slice(0, 4);
+            const p2 = digits.slice(4, 7);
+            const p3 = digits.slice(7, 9);
+            const p4 = digits.slice(9, 11);
+
+            let formatted = p1;
+            if (p2) formatted += " " + p2;
+            if (p3) formatted += " " + p3;
+            if (p4) formatted += " " + p4;
+            return formatted;
+        }
+
+        function isPhoneComplete(val) {
+            return String(val || "").replace(/\D/g, "").length >= 11;
+        }
+
+        function handlePhoneInput(input) {
+            if (!input) return;
+            const formatted = formatTurkishPhone(input.value);
+            if (input.value !== formatted) {
+                input.value = formatted;
+            }
+        }
+
+        function handlePhoneKeyDown(e, input) {
+            if (!input) return;
+            const allowedKeys = [
+                "Backspace", "Delete", "Tab", "Escape", "Enter",
+                "ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Home", "End"
+            ];
+            if (allowedKeys.includes(e.key) || e.ctrlKey || e.metaKey || e.altKey) {
+                return;
+            }
+            const hasSelection = typeof input.selectionStart === "number" &&
+                typeof input.selectionEnd === "number" &&
+                input.selectionEnd > input.selectionStart;
+
+            if (isPhoneComplete(input.value) && !hasSelection) {
+                e.preventDefault();
+                return;
+            }
+            if (!/^\d$/.test(e.key)) {
+                e.preventDefault();
+            }
+        }
+
+        function handlePhonePaste(e, input) {
+            if (!input || !e.clipboardData) return;
+            e.preventDefault();
+            const pasted = e.clipboardData.getData("text") || "";
+            const currentDigits = String(input.value || "").replace(/\D/g, "");
+            const hasSelection = typeof input.selectionStart === "number" &&
+                typeof input.selectionEnd === "number" &&
+                input.selectionEnd > input.selectionStart;
+            const pastedDigits = pasted.replace(/\D/g, "");
+
+            const combined = hasSelection ? pastedDigits : (currentDigits + pastedDigits);
+            input.value = formatTurkishPhone(combined);
+        }
+
+        // ==========================================
+        // 4. AUTH İŞLEMLERİ
+        // ==========================================
+        function switchAuthTab(tab) {
+            const loginForm = document.getElementById('loginForm');
+            const registerForm = document.getElementById('registerForm');
+            const tabLoginBtn = document.getElementById('tabLoginBtn');
+            const tabRegisterBtn = document.getElementById('tabRegisterBtn');
+            hideAuthMessage();
+
+            const activeClasses = ['bg-gradient-to-r', 'from-neonRed/90', 'to-neonBlue/80', 'text-white', 'shadow-[0_0_16px_rgba(255,30,66,0.35)]'];
+
+            if (tab === 'login') {
+                registerForm.classList.add('hidden');
+                loginForm.classList.remove('hidden', 'form-enter', 'form-enter-left');
+                void loginForm.offsetWidth;
+                loginForm.classList.add('form-enter-left');
+
+                tabLoginBtn.classList.add(...activeClasses);
+                tabLoginBtn.classList.remove('text-slate-400');
+                tabRegisterBtn.classList.remove(...activeClasses);
+                tabRegisterBtn.classList.add('text-slate-400');
+            } else {
+                loginForm.classList.add('hidden');
+                registerForm.classList.remove('hidden', 'form-enter', 'form-enter-left');
+                void registerForm.offsetWidth;
+                registerForm.classList.add('form-enter');
+
+                tabRegisterBtn.classList.add(...activeClasses);
+                tabRegisterBtn.classList.remove('text-slate-400');
+                tabLoginBtn.classList.remove(...activeClasses);
+                tabLoginBtn.classList.add('text-slate-400');
+            }
+        }
+
+        function showAuthMessage(text, type = 'error') {
+            const msgBox = document.getElementById('authMessage');
+            msgBox.classList.remove(
+                'hidden',
+                'bg-neonRed/15', 'border-neonRed/45', 'text-neonRed',
+                'bg-neonBlue/15', 'border-neonBlue/45', 'text-neonBlue'
+            );
+            if (type === 'error') {
+                msgBox.classList.add('bg-neonRed/15', 'border-neonRed/45', 'text-neonRed');
+                msgBox.innerHTML = `<i data-lucide="alert-circle" class="w-4 h-4 shrink-0"></i><span>${escapeHtml(text)}</span>`;
+            } else {
+                msgBox.classList.add('bg-neonBlue/15', 'border-neonBlue/45', 'text-neonBlue');
+                msgBox.innerHTML = `<i data-lucide="check-circle-2" class="w-4 h-4 shrink-0"></i><span>${escapeHtml(text)}</span>`;
+            }
+            refreshIcons();
+        }
+
+        function hideAuthMessage() {
+            const msgBox = document.getElementById('authMessage');
+            if (msgBox) msgBox.classList.add('hidden');
+        }
+
+        function handleLogin(e) {
+            e.preventDefault();
+            const identifier = document.getElementById('loginUsername').value.trim();
+            const password = document.getElementById('loginPassword').value.trim();
+
+            if (!identifier || !password) {
+                showAuthMessage("Lütfen kullanıcı adı ve şifre girin.");
+                return;
+            }
+
+            if (isSupabaseConfigured && supabaseClient) {
+                (async () => {
+                    try {
+                        const email = deriveAuthEmail(identifier);
+                        const { data, error } = await supabaseClient.auth.signInWithPassword({ email, password });
+                        if (error || !data || !data.user) {
+                            showAuthMessage(error?.message || "Giriş başarısız.");
+                            return;
+                        }
+                        const userId = data.user.id;
+                        const { data: profile } = await supabaseClient
+                            .from('profiles')
+                            .select('*')
+                            .eq('id', userId)
+                            .maybeSingle();
+
+                        const fallbackUsername = identifier.includes('@') ? identifier.split('@')[0] : identifier;
+                        currentUser = {
+                            id: userId,
+                            firstName: profile?.first_name || fallbackUsername,
+                            lastName: profile?.last_name || "",
+                            fullName: `${profile?.first_name || fallbackUsername} ${profile?.last_name || ""}`.trim(),
+                            username: profile?.username || fallbackUsername,
+                            joinedAt: profile?.joined_at || data.user.created_at || new Date().toISOString()
+                        };
+                        await syncFromSupabase();
+                        enterDashboard();
+                    } catch (_) {
+                        showAuthMessage("Supabase bağlantısı sırasında hata oluştu.");
+                    }
+                })();
+                return;
+            }
+
+            const users = loadUsers();
+            if (users[identifier]) {
+                currentUser = users[identifier];
+            } else {
+                currentUser = {
+                    id: identifier,
+                    firstName: identifier.charAt(0).toUpperCase() + identifier.slice(1),
+                    lastName: "",
+                    fullName: identifier.charAt(0).toUpperCase() + identifier.slice(1),
+                    username: identifier,
+                    password,
+                    joinedAt: new Date().toISOString()
+                };
+            }
+            enterDashboard();
+        }
+
+        function handleRegister(e) {
+            e.preventDefault();
+            const firstName = document.getElementById('regFirstName').value.trim();
+            const lastName = document.getElementById('regLastName').value.trim();
+            const username = document.getElementById('regUsername').value.trim();
+            const password = document.getElementById('regPassword').value.trim();
+            const refCode = document.getElementById('regRefCode').value.trim().toUpperCase();
+
+            if (isSupabaseConfigured && supabaseClient) {
+                (async () => {
+                    try {
+                        const { data: valid, error: rpcError } = await supabaseClient.rpc('verify_invite_code', { code: refCode });
+                        if (rpcError || !valid) {
+                            showAuthMessage("Geçersiz veya süresi dolmuş referans kodu.");
+                            return;
+                        }
+                        const email = deriveAuthEmail(username);
+                        const joinedAt = new Date().toISOString();
+                        const { data, error } = await supabaseClient.auth.signUp({ email, password });
+                        if (error || !data || !data.user) {
+                            showAuthMessage(error?.message || "Kayıt oluşturulamadı.");
+                            return;
+                        }
+                        const userId = data.user.id;
+                        await supabaseClient.from('profiles').upsert({
+                            id: userId,
+                            first_name: firstName,
+                            last_name: lastName,
+                            username,
+                            joined_at: joinedAt
+                        });
+
+                        currentUser = {
+                            id: userId,
+                            firstName,
+                            lastName,
+                            fullName: `${firstName} ${lastName}`.trim(),
+                            username,
+                            joinedAt
+                        };
+                        showAuthMessage("Kayıt başarılı! Yönetim paneline yönlendiriliyorsunuz...", "success");
+                        await syncFromSupabase();
+                        setTimeout(() => enterDashboard(), 450);
+                    } catch (_) {
+                        showAuthMessage("Kayıt sırasında beklenmeyen bir hata oluştu.");
+                    }
+                })();
+                return;
+            }
+
+            if (refCode !== VALID_REF_CODE) {
+                showAuthMessage(`Geçersiz referans kodu! Geçerli kod: "${VALID_REF_CODE}"`);
+                return;
+            }
+
+            const fullName = `${firstName} ${lastName}`.trim();
+            const users = loadUsers();
+            users[username] = {
+                id: username,
+                firstName,
+                lastName,
+                fullName,
+                username,
+                password,
+                joinedAt: new Date().toISOString()
+            };
+            saveUsers(users);
+            currentUser = users[username];
+
+            showAuthMessage("Kayıt başarılı! Yönetim paneline yönlendiriliyorsunuz...", "success");
+            setTimeout(() => enterDashboard(), 500);
+        }
+
+        async function syncFromSupabase() {
+            if (!isSupabaseConfigured || !supabaseClient) return;
+            try {
+                const state = loadAppState();
+                const concertId = state.concerts[0]?.id || "concert-jan-10";
+                const [{ data: cArtists }, { data: nArtists }] = await Promise.all([
+                    supabaseClient.from('concert_artists').select('*').eq('concert_id', concertId),
+                    supabaseClient.from('notebook_artists').select('*').order('created_at', { ascending: false })
+                ]);
+
+                if (Array.isArray(cArtists)) {
+                    state.concerts[0].artists = cArtists.map(r => ({
+                        id: r.id,
+                        stageName: r.stage_name,
+                        instagram: r.instagram,
+                        phone: r.phone || "",
+                        addedBy: r.user_id || r.added_by,
+                        createdAt: r.created_at
+                    }));
+                }
+                if (Array.isArray(nArtists)) {
+                    state.notebook = nArtists.map(r => ({
+                        id: r.id,
+                        stageName: r.stage_name,
+                        instagram: r.instagram,
+                        phone: r.phone || "",
+                        note: r.note || "",
+                        addedBy: r.user_id || r.added_by,
+                        createdAt: r.created_at
+                    }));
+                }
+                saveAppState(state);
+            } catch (_) {
+                // Ağ hatasında yerel önbellek korunur
+            }
+        }
+
+        function renderDashboardSection(tabKey) {
+            const contentArea = document.getElementById('contentArea');
+            const state = loadAppState();
+
+            if (tabKey === 'home') {
+                contentArea.innerHTML = renderHomeTab(state);
+            } else if (tabKey === 'portfolio') {
+                contentArea.innerHTML = renderPortfolioTab(state);
+            } else if (tabKey === 'events') {
+                contentArea.innerHTML = renderEventsTab(state);
+            } else if (tabKey === 'settings') {
+                contentArea.innerHTML = renderSettingsTab(state);
+            } else if (tabKey === 'account') {
+                contentArea.innerHTML = renderAccountTab(state);
+            }
+            refreshIcons();
+        }
+
+        function renderHomeTab(state) {
+            const concert = state.concerts[0];
+            const userArtists = getConcertArtistsForUser(concert);
+            const count = userArtists.length;
+            const missing = Math.max(0, QUOTA_PER_CONCERT - count);
+            const quotaPercent = Math.min(100, (count / QUOTA_PER_CONCERT) * 100);
+            const comp = calculateCompensation(state);
+
+            const statusBadge = missing > 0
+                ? `<span class="px-3 py-1 rounded-full text-xs font-black bg-neonRed/15 border border-neonRed/50 text-neonRed">Eksik: ${missing} Sanatçı</span>`
+                : `<span class="px-3 py-1 rounded-full text-xs font-black bg-emerald-500/15 border border-emerald-400/50 text-emerald-300">Kota Tamam</span>`;
+
+            const chipsHtml = userArtists.length > 0
+                ? `<div class="flex flex-wrap gap-2 mt-4">
+                    ${userArtists.map(a => `
+                        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-obsidian/90 border border-neonBlue/35 text-slate-100">
+                            <i data-lucide="mic" class="w-3 h-3 text-neonRed"></i>
+                            <span>${escapeHtml(a.stageName)}</span>
+                            <span class="text-neonBlue">${escapeHtml(a.instagram)}</span>
+                            ${a.phone ? `<span class="text-slate-400">${escapeHtml(a.phone)}</span>` : ""}
+                            <button type="button" onclick="removeArtistFromConcert('${concert.id}', '${a.id}')" title="Kaldır" class="ml-1 text-slate-400 hover:text-neonRed transition cursor-pointer">
+                                <i data-lucide="x" class="w-3 h-3"></i>
+                            </button>
+                        </span>
+                    `).join("")}
+                </div>`
+                : `<p class="text-xs text-slate-500 mt-3">Bu konsere henüz sanatçı eklenmedi.</p>`;
+
+            const salaryBarClass = comp.bonusCount > 0
+                ? "bonus-shimmer"
+                : comp.quotaMet
+                    ? "bg-gradient-to-r from-neonBlue to-emerald-400 shadow-[0_0_20px_rgba(0,136,255,0.6)]"
+                    : "bg-gradient-to-r from-neonRed via-neonRedSoft to-neonBlue shadow-[0_0_16px_rgba(0,136,255,0.45)]";
+
+            return `
+                <!-- Yaklaşan Konserler -->
+                <section class="glass-panel rounded-3xl p-6 sm:p-8 relative overflow-hidden">
+                    <div class="absolute top-0 left-0 right-0 h-[2px] bg-gradient-to-r from-neonRed via-neonBlue to-neonRed"></div>
+                    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+                        <div class="space-y-1.5">
+                            <div class="flex flex-wrap items-center gap-2">
+                                <span class="px-2.5 py-1 rounded-lg text-xs font-black bg-neonRed text-white shadow-[0_0_12px_rgba(255,30,66,0.5)]">
+                                    ${escapeHtml(concert.dateLabel)}
+                                </span>
+                                <span class="text-[11px] font-bold uppercase tracking-wider text-neonRed">En Yakın Konser</span>
+                                ${statusBadge}
+                            </div>
+                            <h3 class="text-xl font-black text-white">${escapeHtml(concert.dateLabel)} — ${escapeHtml(concert.title)}</h3>
+                            <p class="text-xs text-slate-400 flex items-center gap-1.5">
+                                <i data-lucide="map-pin" class="w-3.5 h-3.5 text-neonBlue"></i>
+                                <span>${escapeHtml(concert.venue)}</span>
+                                <span>•</span>
+                                <span class="text-white font-semibold">${count} / ${QUOTA_PER_CONCERT}</span>
+                            </p>
+                        </div>
+
+                        <button type="button" onclick="openArtistModal('${concert.id}')" class="btn-neon-dual text-white text-xs sm:text-sm font-bold px-5 py-3 rounded-xl inline-flex items-center justify-center gap-2 shrink-0 cursor-pointer">
+                            <i data-lucide="user-plus" class="w-4 h-4"></i>
+                            <span>Sanatçı Ekle</span>
+                        </button>
+                    </div>
+
+                    ${chipsHtml}
+
+                    <!-- 0-10 Kota İlerleme Çubuğu -->
+                    <div class="mt-6 pt-5 border-t border-white/10">
+                        <div class="flex items-center justify-between text-xs font-bold mb-2">
+                            <span class="text-slate-300">Konser Kotası (0 - 10)</span>
+                            <span class="${missing > 0 ? "text-neonRed" : "text-emerald-300"}">${missing > 0 ? `Eksik: ${missing} Sanatçı` : `${count} / 10`}</span>
+                        </div>
+                        <div class="w-full h-3.5 rounded-full bg-obsidian/95 border border-neonBlue/30 overflow-hidden p-0.5">
+                            <div class="h-full rounded-full transition-all duration-500 bg-gradient-to-r from-neonRed to-neonBlue" style="width: ${quotaPercent}%;"></div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Aylık Maaş Barı -->
+                <section class="glass-panel rounded-3xl p-6 sm:p-8 relative overflow-hidden">
+                    <div class="absolute top-0 left-0 right-0 h-[2px] bg-gradient-to-r from-neonRed via-neonBlue to-neonRed"></div>
+                    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-5">
+                        <div class="flex items-center gap-2.5">
+                            <h3 class="text-lg sm:text-xl font-black text-white">Aylık Maaş Barı</h3>
+                            ${statusBadge}
+                        </div>
+                        <span class="text-xs font-bold text-neonBlue bg-obsidian/80 border border-neonBlue/30 px-3.5 py-2 rounded-xl">
+                            ${comp.totalArtists} / ${comp.mandatoryTotalQuota}
+                        </span>
+                    </div>
+
+                    <div class="relative w-full h-5 rounded-full bg-obsidian/95 border border-neonBlue/30 overflow-hidden p-0.5 mb-3">
+                        <div class="h-full rounded-full transition-all duration-500 ease-out ${salaryBarClass}" style="width: ${quotaPercent}%;"></div>
+                    </div>
+
+                    <div class="flex items-center justify-between text-[11px] sm:text-xs font-semibold text-slate-400 mb-6">
+                        <span>0 Sanatçı</span>
+                        <span class="text-neonBlue">${comp.mandatoryTotalQuota} Zorunlu Kota</span>
+                        <span class="text-neonRed font-bold">+1.500 TL / Sanatçı</span>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div class="rounded-2xl bg-obsidian/75 border border-neonRed/30 p-4">
+                            <p class="text-[11px] uppercase tracking-wider text-neonRed font-semibold">Prim (+1.500 TL/kişi)</p>
+                            <p class="text-2xl font-black text-neonRed mt-1">+${formatTL(comp.bonusTL)}</p>
+                        </div>
+                        <div class="rounded-2xl bg-obsidian/75 border border-neonBlue/30 p-4">
+                            <p class="text-[11px] uppercase tracking-wider text-neonBlue font-semibold">Tahmini Hak Ediş</p>
+                            <p class="text-2xl font-black text-neonBlue mt-1">${formatTL(comp.totalEstimated)}</p>
+                        </div>
+                    </div>
+                </section>
+            `;
+        }
+
+        function renderPortfolioTab(state) {
+            const q = portfolioSearchQuery.trim().toLowerCase();
+            const entries = getNotebookArtistsForUser(state).filter(item => {
+                if (!q) return true;
+                return (
+                    (item.stageName || "").toLowerCase().includes(q) ||
+                    (item.instagram || "").toLowerCase().includes(q) ||
+                    (item.phone || "").toLowerCase().includes(q) ||
+                    (item.note || "").toLowerCase().includes(q)
+                );
+            });
+
+            const cardsHtml = entries.length > 0
+                ? entries.map(item => `
+                    <div class="rounded-2xl p-4 bg-obsidian/75 border border-white/10 hover:border-neonBlue/40 transition flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                        <div class="space-y-1">
+                            <div class="flex flex-wrap items-center gap-2">
+                                <span class="text-sm font-black text-white">${escapeHtml(item.stageName)}</span>
+                                <span class="text-xs font-semibold text-neonBlue">${escapeHtml(item.instagram)}</span>
+                                ${item.phone ? `<span class="text-xs text-slate-300">${escapeHtml(item.phone)}</span>` : ""}
+                            </div>
+                            <p class="text-xs text-slate-400">${escapeHtml(item.note || "Not eklenmedi")}</p>
+                        </div>
+                        <div class="flex items-center gap-3 self-start sm:self-center">
+                            <button type="button" onclick="startEditNotebookArtist('${item.id}')" class="text-xs font-bold text-neonBlue hover:underline cursor-pointer">
+                                Düzenle
+                            </button>
+                            <button type="button" onclick="removeNotebookArtist('${item.id}')" class="text-xs font-bold text-neonRed hover:underline cursor-pointer">
+                                Sil
+                            </button>
+                        </div>
+                    </div>
+                `).join("")
+                : `<div class="rounded-2xl p-8 text-center text-sm text-slate-400 bg-obsidian/60 border border-white/10">
+                    Not defterin boş. Eklediğin sanatçılar konserlerden bağımsız olarak burada kalıcı saklanır.
+                </div>`;
+
+            return `
+                <section class="glass-panel rounded-3xl p-6 sm:p-8 relative overflow-hidden">
+                    <div class="absolute top-0 left-0 right-0 h-[2px] bg-gradient-to-r from-neonRed via-neonBlue to-neonRed"></div>
+                    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-6">
+                        <div>
+                            <h3 class="text-xl font-black text-white">Portfolyöm</h3>
+                            <p class="text-xs sm:text-sm text-slate-400">Konserlerden bağımsız kişisel sanatçı not defteri</p>
+                        </div>
+                        <input type="text" value="${escapeHtml(portfolioSearchQuery)}" oninput="updatePortfolioFilter(this.value)" placeholder="Mahlas, @insta veya not ara..."
+                            class="input-dark rounded-xl px-4 py-2.5 text-xs sm:text-sm text-white w-full sm:w-64">
+                    </div>
+
+                    <form onsubmit="handleAddNotebookArtist(event)" class="grid grid-cols-1 sm:grid-cols-5 gap-3 mb-6 p-4 rounded-2xl bg-obsidian/70 border border-neonBlue/20">
+                        <input id="nbStageName" type="text" required placeholder="Mahlas" class="input-dark rounded-xl px-3.5 py-2.5 text-sm text-white">
+                        <input id="nbInstagram" type="text" required placeholder="@instagram" class="input-dark rounded-xl px-3.5 py-2.5 text-sm text-white">
+                        <input id="nbPhone" type="tel" inputmode="numeric" placeholder="05XX XXX XX XX (opsiyonel)"
+                            oninput="handlePhoneInput(this)" onkeydown="handlePhoneKeydown(event, this)" onpaste="handlePhonePaste(event, this)"
+                            class="input-dark rounded-xl px-3.5 py-2.5 text-sm text-white">
+                        <input id="nbNote" type="text" placeholder="Not (opsiyonel)" class="input-dark rounded-xl px-3.5 py-2.5 text-sm text-white">
+                        <div class="flex gap-2">
+                            <button type="submit" class="flex-1 btn-neon-dual text-white text-sm font-bold rounded-xl px-3 py-2.5 cursor-pointer">${editingNotebookId ? "Güncelle" : "Ekle"}</button>
+                            ${editingNotebookId ? `<button type="button" onclick="cancelEditNotebookArtist()" class="px-3 py-2.5 rounded-xl text-xs font-bold bg-white/10 text-slate-200 cursor-pointer">İptal</button>` : ""}
+                        </div>
+                    </form>
+
+                    <div class="space-y-3">
+                        ${cardsHtml}
+                    </div>
+                </section>
+            `;
+        }
+
+        function renderEventsTab(state) {
+            const concert = state.concerts[0];
+            const artists = getConcertArtistsForUser(concert);
+            const count = artists.length;
+
+            const listHtml = artists.length > 0
+                ? `<div class="mt-4 flex flex-wrap gap-2">
+                    ${artists.map(a => `
+                        <span class="px-3 py-1 rounded-full text-xs font-semibold bg-obsidian/90 border border-neonBlue/30 text-slate-200">
+                            ${escapeHtml(a.stageName)} • <span class="text-neonBlue">${escapeHtml(a.instagram)}</span>${a.phone ? ` • ${escapeHtml(a.phone)}` : ""}
+                        </span>
+                    `).join("")}
+                </div>`
+                : `<p class="text-xs text-slate-500 mt-3">Bu etkinlik için henüz kayıtlı sanatçı yok.</p>`;
+
+            return `
+                <section class="glass-panel rounded-3xl p-6 sm:p-8 relative overflow-hidden">
+                    <div class="absolute top-0 left-0 right-0 h-[2px] bg-gradient-to-r from-neonRed via-neonBlue to-neonRed"></div>
+                    <h3 class="text-xl font-black text-white mb-1">Yaklaşan Etkinlikler</h3>
+                    <p class="text-xs sm:text-sm text-slate-400 mb-6">Planlanan konser ve sanatçı durumu</p>
+                    <div class="rounded-2xl p-5 bg-obsidian/75 border ${count >= QUOTA_PER_CONCERT ? "border-emerald-400/35" : "border-neonBlue/25"}">
+                        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+                            <div>
+                                <span class="text-xs font-black text-neonRed uppercase">${escapeHtml(concert.dateLabel)}</span>
+                                <h4 class="text-lg font-extrabold text-white mt-1">${escapeHtml(concert.dateLabel)} — ${escapeHtml(concert.title)}</h4>
+                                <p class="text-xs text-slate-400 mt-0.5">${escapeHtml(concert.venue)}</p>
+                            </div>
+                            <div class="flex items-center gap-4">
+                                <span class="text-xs font-bold ${count >= QUOTA_PER_CONCERT ? "text-emerald-300" : "text-neonBlue"}">
+                                    ${count} / ${QUOTA_PER_CONCERT} Sanatçı
+                                </span>
+                                <button type="button" onclick="openArtistModal('${concert.id}')" class="btn-neon-dual text-white text-xs font-bold px-3.5 py-2 rounded-xl cursor-pointer">
+                                    Sanatçı Ekle
+                                </button>
+                            </div>
+                        </div>
+                        ${listHtml}
+                    </div>
+                </section>
+            `;
+        }
+
+        function renderEventsTab(state) {
+            const concert = state.concerts[0];
+            const artists = getConcertArtistsForUser(concert);
+            const count = artists.length;
+
+            const artistsListHtml = artists.length > 0
+                ? `<div class="mt-4 pt-4 border-t border-white/10 grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    ${artists.map(a => `
+                        <div class="flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-obsidian/90 border border-neonBlue/25 text-xs">
+                            <div>
+                                <span class="font-bold text-white">${escapeHtml(a.stageName)}</span>
+                                <span class="text-neonBlue ml-1.5">${escapeHtml(a.instagram)}</span>
+                            </div>
+                            <span class="text-slate-300 font-medium">${escapeHtml(a.phone || "-")}</span>
+                        </div>
+                    `).join("")}
+                </div>`
+                : `<p class="text-xs text-slate-500 mt-4">Bu konsere henüz atanmış sanatçı yok.</p>`;
+
+            return `
+                <section class="glass-panel rounded-3xl p-6 sm:p-8 relative overflow-hidden">
+                    <div class="absolute top-0 left-0 right-0 h-[2px] bg-gradient-to-r from-neonRed via-neonBlue to-neonRed"></div>
+                    <h3 class="text-xl font-black text-white mb-1">Yaklaşan Etkinlikler</h3>
+                    <p class="text-xs sm:text-sm text-slate-400 mb-6">Planlanan konser ve sanatçı durumu</p>
+                    <div class="rounded-2xl p-5 bg-obsidian/75 border ${count >= QUOTA_PER_CONCERT ? "border-emerald-400/35" : "border-neonBlue/25"}">
+                        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+                            <div>
+                                <span class="text-xs font-black text-neonRed uppercase">${escapeHtml(concert.dateLabel)}</span>
+                                <h4 class="text-lg font-extrabold text-white mt-1">${escapeHtml(concert.dateLabel)} — ${escapeHtml(concert.title)}</h4>
+                                <p class="text-xs text-slate-400 mt-0.5">${escapeHtml(concert.venue)}</p>
+                            </div>
+                            <div class="flex items-center gap-4">
+                                <span class="text-xs font-bold ${count >= QUOTA_PER_CONCERT ? "text-emerald-300" : "text-neonBlue"}">
+                                    ${count} / ${QUOTA_PER_CONCERT} Sanatçı
+                                </span>
+                                <button type="button" onclick="openArtistModal('${concert.id}')" class="btn-neon-dual text-white text-xs font-bold px-3.5 py-2 rounded-xl cursor-pointer">
+                                    Sanatçı Ekle
+                                </button>
+                            </div>
+                        </div>
+                        ${artistsListHtml}
+                    </div>
+                </section>
+            `;
+        }
+
+        function renderSettingsTab(state) {
+            const notificationsOn = Boolean(state.settings && state.settings.notificationsEnabled);
+            const currentTheme = state.settings && state.settings.theme === "light" ? "light" : "dark";
+
+            return `
+                <section class="glass-panel rounded-3xl p-6 sm:p-8 relative overflow-hidden space-y-6">
+                    <div class="absolute top-0 left-0 right-0 h-[2px] bg-gradient-to-r from-neonRed via-neonBlue to-neonRed"></div>
+                    <div>
+                        <h3 class="text-xl font-black text-white">Ayarlar</h3>
+                        <p class="text-xs sm:text-sm text-slate-400">Şifre, bildirim ve tema tercihlerini yönet</p>
+                    </div>
+
+                    <div class="flex items-center justify-between p-4 rounded-2xl bg-obsidian/75 border border-white/10">
+                        <div>
+                            <p class="text-sm font-bold text-white">Bildirimleri Aç</p>
+                            <p class="text-xs text-slate-400">Konser ve sanatçı güncellemeleri için bildirimler</p>
+                        </div>
+                        <button type="button" onclick="toggleNotificationsSetting()" class="px-4 py-2 rounded-xl text-xs font-black border cursor-pointer transition ${notificationsOn ? "bg-neonBlue/20 border-neonBlue text-neonBlue" : "bg-white/5 border-white/15 text-slate-400"}">
+                            ${notificationsOn ? "Açık" : "Kapalı"}
+                        </button>
+                    </div>
+
+                    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 p-4 rounded-2xl bg-obsidian/75 border border-white/10">
+                        <div>
+                            <p class="text-sm font-bold text-white">Tema</p>
+                            <p class="text-xs text-slate-400">Koyu veya Açık arayüz modu</p>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <button type="button" onclick="changeThemeSetting('dark')" class="px-4 py-2 rounded-xl text-xs font-black border cursor-pointer transition ${currentTheme === "dark" ? "bg-neonRed/25 border-neonRed text-white" : "bg-white/5 border-white/15 text-slate-400"}">
+                                Koyu
+                            </button>
+                            <button type="button" onclick="changeThemeSetting('light')" class="px-4 py-2 rounded-xl text-xs font-black border cursor-pointer transition ${currentTheme === "light" ? "bg-neonBlue/25 border-neonBlue text-neonBlue" : "bg-white/5 border-white/15 text-slate-400"}">
+                                Açık
+                            </button>
+                        </div>
+                    </div>
+
+                    <form onsubmit="handleChangePassword(event)" class="p-5 rounded-2xl bg-obsidian/75 border border-neonBlue/25 space-y-4">
+                        <h4 class="text-sm font-black text-white">Şifre Değiştir</h4>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <input id="newPasswordInput" type="password" required minlength="4" placeholder="Yeni Şifre" class="input-dark rounded-xl px-4 py-2.5 text-sm text-white">
+                            <input id="confirmPasswordInput" type="password" required minlength="4" placeholder="Yeni Şifre (Tekrar)" class="input-dark rounded-xl px-4 py-2.5 text-sm text-white">
+                        </div>
+                        <div id="settingsFeedback" class="hidden text-xs font-semibold px-3.5 py-2 rounded-xl border"></div>
+                        <button type="submit" class="btn-neon-dual text-white text-xs sm:text-sm font-bold px-5 py-2.5 rounded-xl cursor-pointer">
+                            Şifreyi Güncelle
+                        </button>
+                    </form>
+                </section>
+            `;
+        }
+
+        function renderAccountTab(state) {
+            const foundCount = getNotebookArtistsForUser(state).length;
+            const joinDateText = formatJoinDate(currentUser && currentUser.joinedAt);
+
+            return `
+                <section class="glass-panel rounded-3xl p-6 sm:p-8 relative overflow-hidden">
+                    <div class="absolute top-0 left-0 right-0 h-[2px] bg-gradient-to-r from-neonRed via-neonBlue to-neonRed"></div>
+                    <h3 class="text-xl font-black text-white mb-4">Hesabım</h3>
+                    <div class="space-y-3 text-sm">
+                        <div class="flex justify-between py-2.5 border-b border-white/10">
+                            <span class="text-slate-400">Ad</span>
+                            <span class="font-bold text-white">${escapeHtml(currentUser && currentUser.firstName ? currentUser.firstName : "-")}</span>
+                        </div>
+                        <div class="flex justify-between py-2.5 border-b border-white/10">
+                            <span class="text-slate-400">Soyad</span>
+                            <span class="font-bold text-white">${escapeHtml(currentUser && currentUser.lastName ? currentUser.lastName : "-")}</span>
+                        </div>
+                        <div class="flex justify-between py-2.5 border-b border-white/10">
+                            <span class="text-slate-400">Kullanıcı Adı</span>
+                            <span class="font-bold text-neonBlue">@${escapeHtml(currentUser && currentUser.username ? currentUser.username : "-")}</span>
+                        </div>
+                        <div class="flex justify-between py-2.5 border-b border-white/10">
+                            <span class="text-slate-400">Bulduğum Sanatçılar</span>
+                            <span class="font-black text-white">${foundCount}</span>
+                        </div>
+                        <div class="flex justify-between py-2.5">
+                            <span class="text-slate-400">İşe Giriş Tarihim</span>
+                            <span class="font-bold text-neonBlue">${escapeHtml(joinDateText)}</span>
+                        </div>
+                    </div>
+                </section>
+            `;
+        }
+
+        function openArtistModal(concertId) {
+            const state = loadAppState();
+            const concert = state.concerts[0];
+            document.getElementById("modalConcertId").value = concertId || concert.id;
+            document.getElementById("modalConcertLabel").textContent = `${concert.dateLabel} — ${concert.title} (${concert.venue})`;
+            document.getElementById("artistStageName").value = "";
+            document.getElementById("artistInstagram").value = "";
+            document.getElementById("artistPhone").value = "";
+            document.getElementById("modalFeedback").classList.add("hidden");
+            document.getElementById("artistModal").classList.remove("hidden");
+            refreshIcons();
+            setTimeout(() => {
+                const input = document.getElementById("artistStageName");
+                if (input) input.focus();
+            }, 40);
+        }
+
+        function handleSaveArtist(e) {
+            e.preventDefault();
+            const stageName = document.getElementById("artistStageName").value.trim();
+            let instagram = document.getElementById("artistInstagram").value.trim();
+            const phone = formatPhone05(document.getElementById("artistPhone").value.trim());
+            const fb = document.getElementById("modalFeedback");
+
+            if (!stageName || !instagram) return;
+            if (!isValidPhone05(phone)) {
+                fb.classList.remove("hidden");
+                fb.className = "px-3.5 py-2.5 rounded-xl text-xs font-medium border bg-neonRed/15 border-neonRed/45 text-neonRed";
+                fb.textContent = "Telefon numarası 05XX XXX XX XX formatında (11 hane) olmalıdır.";
+                return;
+            }
+
+            if (!instagram.startsWith("@") && !instagram.toLowerCase().includes("instagram.com")) {
+                instagram = "@" + instagram;
+            }
+
+            const state = loadAppState();
+            const concert = state.concerts[0];
+            const newId = "art-" + Date.now() + "-" + Math.random().toString(36).slice(2, 6);
+            const userKey = getCurrentUserKey();
+            const createdAt = new Date().toISOString();
+
+            concert.artists.push({ id: newId, stageName, instagram, phone, addedBy: userKey, createdAt });
+            state.notebook.unshift({
+                id: newId,
+                stageName,
+                instagram,
+                phone,
+                addedBy: userKey,
+                note: `${concert.dateLabel} — ${concert.title} kaydı`,
+                createdAt
+            });
+            saveAppState(state);
+
+            if (isSupabaseConfigured && supabaseClient) {
+                supabaseClient.from('concert_artists').insert({
+                    concert_id: concert.id,
+                    user_id: currentUser?.id || null,
+                    stage_name: stageName,
+                    instagram,
+                    phone,
+                    created_at: createdAt
+                }).then(() => {}).catch(() => {});
+
+                supabaseClient.from('notebook_artists').insert({
+                    user_id: currentUser?.id || null,
+                    stage_name: stageName,
+                    instagram,
+                    phone,
+                    note: `${concert.dateLabel} — ${concert.title} kaydı`,
+                    created_at: createdAt
+                }).then(() => {}).catch(() => {});
+            }
+
+            closeArtistModal();
+            renderDashboardSection(activeDashboardTabKey);
+        }
+
+        function removeArtistFromConcert(concertId, artistId) {
+            const state = loadAppState();
+            const concert = state.concerts.find(c => c.id === concertId) || state.concerts[0];
+            concert.artists = (concert.artists || []).filter(a => a.id !== artistId);
+            saveAppState(state);
+
+            if (isSupabaseConfigured && supabaseClient) {
+                supabaseClient.from('concert_artists').delete().eq('id', artistId).then(() => {}).catch(() => {});
+            }
+            renderDashboardSection(activeDashboardTabKey);
+        }
+
+        function startEditNotebookArtist(id) {
+            editingNotebookId = id;
+            renderDashboardSection("portfolio");
+            const state = loadAppState();
+            const item = (state.notebook || []).find(n => n.id === id);
+            if (item) {
+                document.getElementById("nbStageName").value = item.stageName || "";
+                document.getElementById("nbInstagram").value = item.instagram || "";
+                document.getElementById("nbPhone").value = item.phone || "";
+                document.getElementById("nbNote").value = item.note || "";
+            }
+        }
+
+        function cancelEditNotebookArtist() {
+            editingNotebookId = null;
+            renderDashboardSection("portfolio");
+        }
+
+        function handleAddNotebookArtist(e) {
+            e.preventDefault();
+            const stageName = document.getElementById("nbStageName").value.trim();
+            let instagram = document.getElementById("nbInstagram").value.trim();
+            const phoneRaw = document.getElementById("nbPhone").value.trim();
+            const phone = phoneRaw ? formatPhone05(phoneRaw) : "";
+            const note = document.getElementById("nbNote").value.trim();
+            if (!stageName || !instagram) return;
+
+            if (!instagram.startsWith("@") && !instagram.toLowerCase().includes("instagram.com")) {
+                instagram = "@" + instagram;
+            }
+
+            const state = loadAppState();
+            if (editingNotebookId) {
+                state.notebook = (state.notebook || []).map(item =>
+                    item.id === editingNotebookId
+                        ? { ...item, stageName, instagram, phone, note: note || "Not defteri kaydı" }
+                        : item
+                );
+                if (isSupabaseConfigured && supabaseClient) {
+                    supabaseClient.from('notebook_artists')
+                        .update({ stage_name: stageName, instagram, phone, note: note || "Not defteri kaydı" })
+                        .eq('id', editingNotebookId)
+                        .then(() => {}).catch(() => {});
+                }
+                editingNotebookId = null;
+            } else {
+                const newId = "nb-" + Date.now() + "-" + Math.random().toString(36).slice(2, 6);
+                const createdAt = new Date().toISOString();
+                state.notebook.unshift({
+                    id: newId,
+                    stageName,
+                    instagram,
+                    phone,
+                    addedBy: getCurrentUserKey(),
+                    note: note || "Not defteri kaydı",
+                    createdAt
+                });
+                if (isSupabaseConfigured && supabaseClient) {
+                    supabaseClient.from('notebook_artists').insert({
+                        user_id: currentUser?.id || null,
+                        stage_name: stageName,
+                        instagram,
+                        phone,
+                        note: note || "Not defteri kaydı",
+                        created_at: createdAt
+                    }).then(() => {}).catch(() => {});
+                }
+            }
+
+            saveAppState(state);
+            renderDashboardSection("portfolio");
+        }
+
+        function removeNotebookArtist(artistId) {
+            const state = loadAppState();
+            state.notebook = (state.notebook || []).filter(a => a.id !== artistId);
+            saveAppState(state);
+            if (isSupabaseConfigured && supabaseClient) {
+                supabaseClient.from('notebook_artists').delete().eq('id', artistId).then(() => {}).catch(() => {});
+            }
+            renderDashboardSection("portfolio");
+        }
+
+        function handleChangePassword(e) {
+            e.preventDefault();
+            const newPass = document.getElementById("newPasswordInput").value.trim();
+            const confirmPass = document.getElementById("confirmPasswordInput").value.trim();
+            const fb = document.getElementById("settingsFeedback");
+
+            fb.classList.remove("hidden", "bg-neonRed/15", "border-neonRed/45", "text-neonRed", "bg-emerald-500/15", "border-emerald-400/45", "text-emerald-300");
+            if (newPass !== confirmPass) {
+                fb.classList.add("bg-neonRed/15", "border-neonRed/45", "text-neonRed");
+                fb.textContent = "Şifreler eşleşmiyor.";
+                return;
+            }
+
+            if (isSupabaseConfigured && supabaseClient) {
+                supabaseClient.auth.updateUser({ password: newPass }).then(({ error }) => {
+                    if (error) {
+                        fb.classList.add("bg-neonRed/15", "border-neonRed/45", "text-neonRed");
+                        fb.textContent = error.message || "Şifre güncellenemedi.";
+                    } else {
+                        fb.classList.add("bg-emerald-500/15", "border-emerald-400/45", "text-emerald-300");
+                        fb.textContent = "Şifre Supabase üzerinden güncellendi.";
+                    }
+                }).catch(() => {
+                    fb.classList.add("bg-neonRed/15", "border-neonRed/45", "text-neonRed");
+                    fb.textContent = "Bağlantı hatası oluştu.";
+                });
+                return;
+            }
+
+            const users = loadUsers();
+            if (currentUser && users[currentUser.username]) {
+                users[currentUser.username].password = newPass;
+                saveUsers(users);
+            }
+            if (currentUser) currentUser.password = newPass;
+
+            fb.classList.add("bg-emerald-500/15", "border-emerald-400/45", "text-emerald-300");
+            fb.textContent = "Şifre başarıyla güncellendi.";
+            document.getElementById("newPasswordInput").value = "";
+            document.getElementById("confirmPasswordInput").value = "";
+        }
+
+        function toggleMobileSidebar() {
+            const sidebar = document.getElementById('sidebar');
+            const overlay = document.getElementById('sidebarOverlay');
+            const isClosed = sidebar.classList.contains('-translate-x-full');
+            if (isClosed) {
+                sidebar.classList.remove('-translate-x-full');
+                overlay.classList.remove('hidden');
+            } else {
+                closeMobileSidebar();
+            }
+        }
+
+        function closeMobileSidebar() {
+            document.getElementById('sidebar').classList.add('-translate-x-full');
+            document.getElementById('sidebarOverlay').classList.add('hidden');
+        }
+
+        window.addEventListener('DOMContentLoaded', () => {
+            initSupabase();
+            const state = loadAppState();
+            applyTheme(state.settings.theme);
+            refreshIcons();
+        });
+    </script>
+</body>
+</html>
