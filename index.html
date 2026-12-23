@@ -1711,7 +1711,7 @@
             document.getElementById("artistModal").classList.add("hidden");
         }
 
-        function handleSaveArtist(e) {
+        async function handleSaveArtist(e) {
             e.preventDefault();
             const stageName = document.getElementById("artistStageName").value.trim();
             let instagram = document.getElementById("artistInstagram").value.trim();
@@ -1736,6 +1736,35 @@
             const userKey = getCurrentUserKey();
             const createdAt = new Date().toISOString();
 
+            if (isSupabaseConfigured && supabaseClient) {
+                const { error: cErr } = await supabaseClient.from('concert_artists').insert({
+                    concert_id: concert.id,
+                    user_id: currentUser?.id || null,
+                    stage_name: stageName,
+                    instagram,
+                    phone,
+                    status: 'pending',
+                    created_at: createdAt
+                });
+
+                const { error: nErr } = await supabaseClient.from('notebook_artists').insert({
+                    user_id: currentUser?.id || null,
+                    stage_name: stageName,
+                    instagram,
+                    phone,
+                    status: 'pending',
+                    note: `${concert.dateLabel} — ${concert.title} (Onay bekliyor)`,
+                    created_at: createdAt
+                });
+
+                if (cErr || nErr) {
+                    fb.className = "px-3.5 py-2.5 rounded-xl text-xs font-medium border bg-neonRed/15 border-neonRed/45 text-neonRed";
+                    fb.textContent = (cErr || nErr).message;
+                    fb.classList.remove("hidden");
+                    return;
+                }
+            }
+
             concert.artists.push({ id: newId, stageName, instagram, phone, status: 'pending', addedBy: userKey, createdAt });
             state.notebook.unshift({
                 id: newId,
@@ -1748,28 +1777,6 @@
                 createdAt
             });
             saveAppState(state);
-
-            if (isSupabaseConfigured && supabaseClient) {
-                supabaseClient.from('concert_artists').insert({
-                    concert_id: concert.id,
-                    user_id: currentUser?.id || null,
-                    stage_name: stageName,
-                    instagram,
-                    phone,
-                    status: 'pending',
-                    created_at: createdAt
-                }).catch(() => {});
-
-                supabaseClient.from('notebook_artists').insert({
-                    user_id: currentUser?.id || null,
-                    stage_name: stageName,
-                    instagram,
-                    phone,
-                    status: 'pending',
-                    note: `${concert.dateLabel} — ${concert.title} (Onay bekliyor)`,
-                    created_at: createdAt
-                }).catch(() => {});
-            }
 
             closeArtistModal();
             showToast("Sanatçı talebi gönderildi — Onay bekliyor. Yönetici onayından sonra kotaya eklenecek.");
