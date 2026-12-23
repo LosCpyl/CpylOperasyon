@@ -1336,10 +1336,12 @@
             switchDashboardTab('home');
         }
 
-        function handleLogout() {
+        async function handleLogout() {
             currentUser = null;
             if (isSupabaseConfigured && supabaseClient) {
-                supabaseClient.auth.signOut().catch(() => {});
+                try {
+                    await supabaseClient.auth.signOut();
+                } catch (_) {}
             }
             document.getElementById('dashboardView').classList.add('hidden');
             document.getElementById('authView').classList.remove('hidden');
@@ -1737,29 +1739,36 @@
             const createdAt = new Date().toISOString();
 
             if (isSupabaseConfigured && supabaseClient) {
-                const { error: cErr } = await supabaseClient.from('concert_artists').insert({
-                    concert_id: concert.id,
-                    user_id: currentUser?.id || null,
-                    stage_name: stageName,
-                    instagram,
-                    phone,
-                    status: 'pending',
-                    created_at: createdAt
-                });
+                try {
+                    const { error: cErr } = await supabaseClient.from('concert_artists').insert({
+                        concert_id: concert.id,
+                        user_id: currentUser?.id || null,
+                        stage_name: stageName,
+                        instagram,
+                        phone,
+                        status: 'pending',
+                        created_at: createdAt
+                    });
 
-                const { error: nErr } = await supabaseClient.from('notebook_artists').insert({
-                    user_id: currentUser?.id || null,
-                    stage_name: stageName,
-                    instagram,
-                    phone,
-                    status: 'pending',
-                    note: `${concert.dateLabel} — ${concert.title} (Onay bekliyor)`,
-                    created_at: createdAt
-                });
+                    const { error: nErr } = await supabaseClient.from('notebook_artists').insert({
+                        user_id: currentUser?.id || null,
+                        stage_name: stageName,
+                        instagram,
+                        phone,
+                        status: 'pending',
+                        note: `${concert.dateLabel} — ${concert.title} (Onay bekliyor)`,
+                        created_at: createdAt
+                    });
 
-                if (cErr || nErr) {
+                    if (cErr || nErr) {
+                        fb.className = "px-3.5 py-2.5 rounded-xl text-xs font-medium border bg-neonRed/15 border-neonRed/45 text-neonRed";
+                        fb.textContent = (cErr || nErr).message;
+                        fb.classList.remove("hidden");
+                        return;
+                    }
+                } catch (err) {
                     fb.className = "px-3.5 py-2.5 rounded-xl text-xs font-medium border bg-neonRed/15 border-neonRed/45 text-neonRed";
-                    fb.textContent = (cErr || nErr).message;
+                    fb.textContent = err?.message || "Supabase kayıt hatası oluştu.";
                     fb.classList.remove("hidden");
                     return;
                 }
@@ -1783,13 +1792,15 @@
             renderDashboardSection(activeDashboardTabKey);
         }
 
-        function removeArtistFromConcert(concertId, artistId) {
+        async function removeArtistFromConcert(concertId, artistId) {
             const state = loadAppState();
             const concert = state.concerts.find(c => c.id === concertId) || state.concerts[0];
             concert.artists = (concert.artists || []).filter(a => a.id !== artistId);
             saveAppState(state);
             if (isSupabaseConfigured && supabaseClient) {
-                supabaseClient.from('concert_artists').delete().eq('id', artistId).catch(() => {});
+                try {
+                    await supabaseClient.from('concert_artists').delete().eq('id', artistId);
+                } catch (_) {}
             }
             renderDashboardSection(activeDashboardTabKey);
         }
@@ -1812,7 +1823,7 @@
             renderDashboardSection("portfolio");
         }
 
-        function handleAddNotebookArtist(e) {
+        async function handleAddNotebookArtist(e) {
             e.preventDefault();
             const stageName = document.getElementById("nbStageName").value.trim();
             let instagram = document.getElementById("nbInstagram").value.trim();
@@ -1833,10 +1844,11 @@
                         : item
                 );
                 if (isSupabaseConfigured && supabaseClient) {
-                    supabaseClient.from('notebook_artists')
-                        .update({ stage_name: stageName, instagram, phone, note: note || "Not defteri kaydı" })
-                        .eq('id', editingNotebookId)
-                        .catch(() => {});
+                    try {
+                        await supabaseClient.from('notebook_artists')
+                            .update({ stage_name: stageName, instagram, phone, note: note || "Not defteri kaydı" })
+                            .eq('id', editingNotebookId);
+                    } catch (_) {}
                 }
                 editingNotebookId = null;
             } else {
@@ -1853,15 +1865,17 @@
                     createdAt
                 });
                 if (isSupabaseConfigured && supabaseClient) {
-                    supabaseClient.from('notebook_artists').insert({
-                        user_id: currentUser?.id || null,
-                        stage_name: stageName,
-                        instagram,
-                        phone,
-                        status: 'pending',
-                        note: note || "Not defteri kaydı",
-                        created_at: createdAt
-                    }).catch(() => {});
+                    try {
+                        await supabaseClient.from('notebook_artists').insert({
+                            user_id: currentUser?.id || null,
+                            stage_name: stageName,
+                            instagram,
+                            phone,
+                            status: 'pending',
+                            note: note || "Not defteri kaydı",
+                            created_at: createdAt
+                        });
+                    } catch (_) {}
                 }
             }
 
@@ -1869,12 +1883,14 @@
             renderDashboardSection("portfolio");
         }
 
-        function removeNotebookArtist(artistId) {
+        async function removeNotebookArtist(artistId) {
             const state = loadAppState();
             state.notebook = (state.notebook || []).filter(a => a.id !== artistId);
             saveAppState(state);
             if (isSupabaseConfigured && supabaseClient) {
-                supabaseClient.from('notebook_artists').delete().eq('id', artistId).catch(() => {});
+                try {
+                    await supabaseClient.from('notebook_artists').delete().eq('id', artistId);
+                } catch (_) {}
             }
             renderDashboardSection("portfolio");
         }
